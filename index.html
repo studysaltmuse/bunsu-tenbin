@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173f3a">
+<meta name="color-scheme" content="dark">
+<title>分数の天秤 — Bunsu Tenbin</title>
+<meta name="description" content="分数のおもりを皿に載せて、目標の重さとぴったりつり合わせる数学パズル。全12題、星と位、途中保存つき。">
+<style>
+:root{
+  --board:#173f3a; --board-2:#1e4d46; --panel:#f4ecd9; --panel-2:#eadfc6;
+  --ink:#2a2418; --ink-soft:#5c5340; --brass:#c9973f; --brass-2:#e6c476;
+  --chalk:#f7f2e2; --chalk-dim:#cfe0d8; --accent:#9c4520; --good:#2e7d4f;
+  --outline:#8a7a55; --focus:#ffd97a;
+  --r-s:8px; --r-m:12px; --r-l:16px;
+  --shadow:0 1px 2px rgba(10,30,26,.35),0 10px 28px rgba(10,30,26,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--board);color:var(--chalk);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.6;font-size:16px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:var(--r-s);z-index:9}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin:8px 0 4px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(28px,6vw,40px);margin:0;letter-spacing:.06em}
+.en{font-size:12px;letter-spacing:.22em;color:var(--chalk-dim)}
+.lede{margin:2px 0 14px;color:var(--chalk-dim);max-width:42em}
+.rank{margin-left:auto;text-align:right;font-size:14px;color:var(--chalk-dim)}
+.rank b{display:block;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:22px;color:var(--brass-2);letter-spacing:.1em}
+.levels{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.lv{min-width:52px;min-height:52px;padding:4px 6px;border-radius:var(--r-m);border:1px solid rgba(247,242,226,.4);
+  background:var(--board-2);color:var(--chalk);line-height:1.25}
+.lv .n{display:block;font-weight:700;font-variant-numeric:tabular-nums}
+.lv .s{display:block;font-size:11px;color:var(--brass-2);min-height:14px}
+.lv[aria-current="true"]{background:var(--panel);color:var(--ink);border-color:var(--panel)}
+.lv[aria-current="true"] .s{color:var(--accent)}
+.lv:disabled{opacity:.38;cursor:not-allowed}
+.stage{background:var(--panel);color:var(--ink);border-radius:var(--r-l);box-shadow:var(--shadow);padding:18px 18px 8px}
+.stage-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.stage-head h2{margin:0;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:24px;letter-spacing:.05em}
+.target{font-size:15px;color:var(--ink-soft)}
+.target b{color:var(--accent);font-size:20px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 2px;font-variant-numeric:tabular-nums}
+.frac .num{border-bottom:2px solid currentColor;padding:0 5px}
+.frac .den{padding:0 5px}
+.status{margin-left:auto;font-weight:700;font-size:15px}
+.status.ok{color:var(--good)}
+.beam-box{position:relative;height:230px;margin-top:6px}
+.beam{position:absolute;left:6%;right:6%;top:52px;height:10px;border-radius:5px;
+  background:linear-gradient(180deg,var(--brass-2),var(--brass));transform-origin:50% 50%;
+  transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+.pillar{position:absolute;left:50%;top:52px;width:12px;height:128px;margin-left:-6px;border-radius:6px;
+  background:linear-gradient(90deg,#8a6425,var(--brass),#8a6425)}
+.pillar::before{content:"";position:absolute;left:50%;top:-13px;width:26px;height:26px;margin-left:-13px;border-radius:50%;
+  background:radial-gradient(circle at 35% 32%,var(--brass-2),var(--brass) 70%)}
+.base{position:absolute;left:50%;bottom:34px;width:190px;height:16px;margin-left:-95px;border-radius:8px;background:#6e4f1e}
+.pan{position:absolute;top:62px;width:38%;max-width:300px;text-align:center;transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+.pan.left{left:0}.pan.right{right:0}
+.strings{height:44px;margin:0 auto;width:120px;
+  background:linear-gradient(to bottom right,transparent 49.4%,var(--outline) 49.4%,var(--outline) 50.6%,transparent 50.6%),
+             linear-gradient(to bottom left,transparent 49.4%,var(--outline) 49.4%,var(--outline) 50.6%,transparent 50.6%)}
+.dish{height:16px;border-radius:0 0 90px 90px;background:linear-gradient(180deg,var(--brass-2),var(--brass));
+  box-shadow:0 3px 6px rgba(42,36,24,.3);margin-top:-2px}
+.pan-label{font-size:13px;color:var(--ink-soft);margin-top:6px}
+.pan-sum{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.stack{min-height:52px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-end;padding:0 8px}
+.disc{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#3d2c0d;font-weight:700;
+  background:radial-gradient(circle at 35% 30%,#f3d894,var(--brass) 72%);border:1px solid #8a6425;
+  font-variant-numeric:tabular-nums;line-height:1}
+.disc.target-disc{width:52px;height:52px;font-size:16px;background:radial-gradient(circle at 35% 30%,#e8a37c,var(--accent) 75%);color:#fff7ea;border-color:#7e3a1d}
+.bar{height:18px;border:1px solid var(--outline);border-radius:9px;overflow:hidden;display:flex;background:#fffdf4;margin:2px 0 4px}
+.bar .fill{background:repeating-linear-gradient(90deg,var(--good) 0 22px,#35945f 22px 44px);transition:width .35s ease}
+.bar .over{background:repeating-linear-gradient(90deg,var(--accent) 0 22px,#c96a41 22px 44px);transition:width .35s ease}
+.bar-note{font-size:13px;color:var(--ink-soft);margin:0 0 10px;font-variant-numeric:tabular-nums}
+.tray-title{margin:14px 0 8px;font-size:14px;font-weight:700;color:var(--chalk-dim);letter-spacing:.08em}
+.tray{display:flex;flex-wrap:wrap;gap:10px}
+.weight{min-width:76px;min-height:76px;border-radius:50%;border:2px solid #8a6425;color:#3d2c0d;font-weight:700;
+  background:radial-gradient(circle at 35% 30%,#f3d894,var(--brass) 72%);
+  box-shadow:0 3px 0 #8a6425,0 8px 16px rgba(10,30,26,.35);font-size:19px;line-height:1.1;
+  transition:transform .12s ease,opacity .12s ease}
+.weight small{display:block;font-size:11px;font-weight:600;color:#6e4f1e}
+.weight:hover:not(:disabled){transform:translateY(-2px)}
+.weight:active:not(:disabled){transform:translateY(1px)}
+.weight.used{opacity:.32;box-shadow:none}
+.weight.hinted{outline:3px solid var(--focus);outline-offset:3px}
+.weight .frac .num{border-bottom-width:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+.btn{min-height:48px;padding:10px 20px;border-radius:999px;border:1px solid rgba(247,242,226,.5);
+  background:transparent;color:var(--chalk);font-weight:700}
+.btn.primary{background:var(--brass-2);border-color:var(--brass-2);color:#3d2c0d}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.msg{min-height:28px;margin:8px 0 0;font-size:15px}
+.msg.ok{color:#a8e6c1;font-weight:700}
+.how{margin-top:26px;color:var(--chalk-dim);font-size:14px;max-width:46em}
+.how h2{color:var(--chalk);font-size:17px;margin:0 0 6px}
+footer{margin-top:30px;font-size:13px;color:var(--chalk-dim)}
+footer a{color:var(--brass-2)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--panel);color:var(--ink);
+  padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:8}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){
+  .beam-box{height:210px}
+  .weight{min-width:64px;min-height:64px;font-size:17px}
+  .rank{margin-left:0;text-align:left}
+  .status{margin-left:0;width:100%}
+  .pan-label{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .beam,.pan,.bar .fill,.bar .over,.weight,.toast{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#trayTitle">おもりの棚へ進む</a>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>分数の天秤</h1>
+      <div class="en">BUNSU TENBIN — FRACTION BALANCE</div>
+    </div>
+    <div class="rank">いまの位<b id="rankName">見習い</b><span id="rankNote">星 0 / 36</span></div>
+  </header>
+  <p class="lede">分数のおもりを右の皿に載せて、左の目標とぴったりつり合わせてください。少ない個数でつり合うほど星が増えます。載せたおもりをもう一度押すと降ろせます。</p>
+
+  <nav class="levels" id="levels" aria-label="問題を選ぶ"></nav>
+
+  <section class="stage" aria-labelledby="stageTitle">
+    <div class="stage-head">
+      <h2 id="stageTitle">第1題</h2>
+      <span class="target">目標 <b id="targetFrac"></b></span>
+      <span class="status" id="status" role="status"></span>
+    </div>
+    <div class="beam-box" aria-hidden="true">
+      <div class="pillar"></div>
+      <div class="beam" id="beam"></div>
+      <div class="pan left" id="panLeft">
+        <div class="strings"></div>
+        <div class="stack" id="stackLeft"></div>
+        <div class="dish"></div>
+        <div class="pan-label">目標の皿</div>
+        <div class="pan-sum" id="sumLeft"></div>
+      </div>
+      <div class="pan right" id="panRight">
+        <div class="strings"></div>
+        <div class="stack" id="stackRight"></div>
+        <div class="dish"></div>
+        <div class="pan-label">あなたの皿</div>
+        <div class="pan-sum" id="sumRight"></div>
+      </div>
+      <div class="base"></div>
+    </div>
+    <div class="bar" aria-hidden="true"><div class="fill" id="barFill"></div><div class="over" id="barOver"></div></div>
+    <p class="bar-note" id="barNote"></p>
+  </section>
+
+  <h2 class="tray-title" id="trayTitle">おもりの棚（数字キーでも載せられます）</h2>
+  <div class="tray" id="tray"></div>
+
+  <div class="actions">
+    <button class="btn" type="button" id="undoBtn">ひとつ戻す</button>
+    <button class="btn" type="button" id="clearBtn">全部降ろす</button>
+    <button class="btn" type="button" id="hintBtn">手がかり</button>
+    <button class="btn" type="button" id="copyBtn">記録をコピー</button>
+    <button class="btn primary" type="button" id="nextBtn" hidden>次の問題へ</button>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+
+  <section class="how">
+    <h2>遊び方と位</h2>
+    <p>全12題。つり合うと次の問題が開きます。最少の個数でつり合わせると星3つ、1個多いと星2つ、それ以上は星1つ。手がかりを使うと、その題の星は最大2つになります。合計の星で位が上がります（見習い→量り手→分銅師→天秤名人→分数の匠）。記録はこのブラウザに自動保存されます。</p>
+  </section>
+  <footer><a href="https://studysaltmuse.github.io/">Museの工房</a> の作品です。</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 分数は [分子, 分母]。比較と合計は分母の最小公倍数 24 の目盛り（24分率）で行う */
+var SCALE = 24;
+var LEVELS = [
+  { name:"半分を作る",   target:[1,2],  tray:[[1,4],[1,4],[1,3],[1,6]] },
+  { name:"四分の三",     target:[3,4],  tray:[[1,2],[1,4],[1,3],[1,6],[1,12]] },
+  { name:"三分の二",     target:[2,3],  tray:[[1,2],[1,6],[1,3],[1,4],[1,12]] },
+  { name:"六分の五",     target:[5,6],  tray:[[1,2],[1,3],[1,4],[1,6],[1,12],[1,12]] },
+  { name:"八分の七",     target:[7,8],  tray:[[1,2],[1,4],[1,8],[1,3],[1,6],[1,12]] },
+  { name:"十二分の十一", target:[11,12],tray:[[1,2],[1,3],[1,8],[1,12],[1,6],[1,4]] },
+  { name:"まるごと1",    target:[1,1],  tray:[[1,2],[1,3],[1,6],[1,4],[1,8],[1,12],[1,12]] },
+  { name:"1と四分の一",  target:[5,4],  tray:[[1,2],[1,2],[1,4],[1,3],[1,6],[1,8],[1,12]] },
+  { name:"1と三分の一",  target:[4,3],  tray:[[1,2],[1,2],[1,3],[1,4],[1,12],[1,6],[1,8]] },
+  { name:"1と六分の一",  target:[7,6],  tray:[[1,2],[1,3],[1,3],[1,4],[1,12],[1,8],[1,6]] },
+  { name:"1と十二分の一",target:[13,12],tray:[[1,2],[1,3],[1,4],[1,6],[1,8],[1,12],[1,12]] },
+  { name:"1と二分の一",  target:[3,2],  tray:[[1,2],[1,3],[1,6],[1,4],[1,8],[1,3],[1,12],[1,3]] }
+];
+var RANKS = [[0,"見習い"],[6,"量り手"],[14,"分銅師"],[24,"天秤名人"],[33,"分数の匠"]];
+var KEY = "bunsu-tenbin-v1";
+
+function units(f){ return f[0] * (SCALE / f[1]); }
+function gcd(a,b){ while(b){ var t=a%b; a=b; b=t; } return a; }
+function reduce(u){ if(u===0) return [0,1]; var g=gcd(u,SCALE); return [u/g, SCALE/g]; }
+function fracHTML(f){
+  if(f[1]===1) return String(f[0]);
+  return '<span class="frac"><span class="num">'+f[0]+'</span><span class="den">'+f[1]+'</span></span>';
+}
+function fracText(f){ return f[1]===1 ? String(f[0]) : f[0]+"/"+f[1]; }
+
+/* 部分和の全探索: 目標に届く最少個数と、その一例（添字の配列） */
+function solve(level, fixed){
+  var tray = level.tray, goal = units(level.target), best = null;
+  var base = 0, baseIdx = [];
+  (fixed||[]).forEach(function(i){ base += units(tray[i]); baseIdx.push(i); });
+  if(base > goal) return null;
+  var rest = [];
+  tray.forEach(function(_,i){ if(baseIdx.indexOf(i)<0) rest.push(i); });
+  var n = rest.length;
+  for(var mask=0; mask<(1<<n); mask++){
+    var sum = base, idx = baseIdx.slice();
+    for(var j=0;j<n;j++) if(mask>>j & 1){ sum += units(tray[rest[j]]); idx.push(rest[j]); }
+    if(sum===goal && (!best || idx.length<best.length)) best = idx;
+  }
+  return best;
+}
+function parOf(level){ var s=solve(level,[]); return s ? s.length : 0; }
+
+function sanitize(raw){
+  var out = { stars:{}, best:{}, current:0 };
+  if(!raw || typeof raw!=="object") return out;
+  ["stars","best"].forEach(function(k){
+    if(raw[k] && typeof raw[k]==="object"){
+      Object.keys(raw[k]).forEach(function(key){
+        var i = Number(key), v = raw[k][key];
+        if(Number.isInteger(i) && i>=0 && i<LEVELS.length && Number.isInteger(v) && v>0 && v<=12) out[k][i]=v;
+      });
+    }
+  });
+  Object.keys(out.stars).forEach(function(i){ if(out.stars[i]>3) out.stars[i]=3; });
+  if(Number.isInteger(raw.current) && raw.current>=0 && raw.current<LEVELS.length) out.current = raw.current;
+  return out;
+}
+function load(){
+  try{ return sanitize(JSON.parse(localStorage.getItem(KEY)||"null")); }
+  catch(e){ return sanitize(null); }
+}
+var state = load();
+var current = state.current;
+var picked = [];        /* 載せているおもりの添字（載せた順） */
+var hintUsed = false;
+var hintIdx = -1;
+var clearedNow = false;
+
+function unlocked(){
+  var u = 0;
+  LEVELS.forEach(function(_,i){ if(state.stars[i]) u = Math.max(u, i+1); });
+  return Math.min(u, LEVELS.length-1);
+}
+function totalStars(){
+  return LEVELS.reduce(function(s,_,i){ return s + (state.stars[i]||0); }, 0);
+}
+function save(){
+  state.current = current;
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast("保存できませんでした（ブラウザの空き容量を確認してください）"); }
+}
+var toastTimer = 0;
+function toast(text){
+  var el = document.getElementById("toast");
+  el.textContent = text; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+}
+
+function level(){ return LEVELS[current]; }
+function pickedUnits(){ return picked.reduce(function(s,i){ return s+units(level().tray[i]); },0); }
+
+function render(){
+  var lv = level(), goal = units(lv.target), sum = pickedUnits(), diff = sum-goal;
+  document.getElementById("stageTitle").textContent = "第"+(current+1)+"題「"+lv.name+"」";
+  document.getElementById("targetFrac").innerHTML = fracHTML(lv.target);
+  var status = document.getElementById("status");
+  if(diff===0 && picked.length){ status.textContent = "つり合いました"; status.className="status ok"; }
+  else if(diff<0){ status.textContent = "あと "+fracText(reduce(-diff))+" 軽い"; status.className="status"; }
+  else { status.textContent = fracText(reduce(diff))+" 重すぎます"; status.className="status"; }
+
+  var angle = Math.max(-9, Math.min(9, diff*1.4));
+  document.getElementById("beam").style.transform = "rotate("+angle+"deg)";
+  document.getElementById("panLeft").style.transform = "translateY("+(-angle*2.6)+"px)";
+  document.getElementById("panRight").style.transform = "translateY("+(angle*2.6)+"px)";
+  document.getElementById("stackLeft").innerHTML =
+    '<span class="disc target-disc">'+fracHTML(lv.target)+'</span>';
+  document.getElementById("sumLeft").innerHTML = fracHTML(lv.target);
+  document.getElementById("stackRight").innerHTML = picked.map(function(i){
+    var f = lv.tray[i], size = 30 + Math.round(units(f)*1.1);
+    return '<span class="disc" style="width:'+size+'px;height:'+size+'px;font-size:13px">'+fracHTML(f)+'</span>';
+  }).join("");
+  document.getElementById("sumRight").innerHTML = picked.length ? fracHTML(reduce(sum)) : "0";
+
+  var pct = Math.min(100, sum/goal*100), over = Math.max(0, Math.min(100, (sum-goal)/goal*100));
+  document.getElementById("barFill").style.width = (diff>0?100:pct)+"%";
+  document.getElementById("barOver").style.width = over+"%";
+  document.getElementById("barNote").textContent =
+    "目盛りで見ると 目標 "+goal+"/24 ・ いま "+sum+"/24（おもり "+picked.length+" 個 / 最少 "+parOf(lv)+" 個）";
+
+  var tray = document.getElementById("tray");
+  tray.innerHTML = "";
+  lv.tray.forEach(function(f,i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "weight" + (picked.indexOf(i)>=0 ? " used":"") + (i===hintIdx ? " hinted":"");
+    b.innerHTML = fracHTML(f) + "<small>"+(i+1)+"キー</small>";
+    b.setAttribute("aria-pressed", picked.indexOf(i)>=0 ? "true":"false");
+    b.setAttribute("aria-label", fracText(f)+"のおもりを"+(picked.indexOf(i)>=0?"降ろす":"載せる"));
+    b.addEventListener("click", function(){ toggle(i); });
+    tray.appendChild(b);
+  });
+
+  var nav = document.getElementById("levels");
+  nav.innerHTML = "";
+  LEVELS.forEach(function(_,i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "lv";
+    var locked = i > unlocked();
+    b.disabled = locked;
+    b.innerHTML = '<span class="n">'+(i+1)+'</span><span class="s">'+
+      (locked ? "🔒" : "★".repeat(state.stars[i]||0)) + "</span>";
+    if(i===current) b.setAttribute("aria-current","true");
+    b.setAttribute("aria-label", "第"+(i+1)+"題"+(locked?"（まだ開いていません）":""));
+    b.addEventListener("click", function(){ goLevel(i); });
+    nav.appendChild(b);
+  });
+
+  var stars = totalStars(), rank = RANKS[0][1];
+  RANKS.forEach(function(r){ if(stars>=r[0]) rank=r[1]; });
+  document.getElementById("rankName").textContent = rank;
+  document.getElementById("rankNote").textContent = "星 "+stars+" / "+(LEVELS.length*3);
+  document.getElementById("undoBtn").disabled = !picked.length;
+  document.getElementById("clearBtn").disabled = !picked.length;
+  document.getElementById("nextBtn").hidden = !(clearedNow && current<LEVELS.length-1);
+}
+
+function toggle(i){
+  hintIdx = -1;
+  var at = picked.indexOf(i);
+  if(at>=0) picked.splice(at,1); else picked.push(i);
+  checkClear();
+  render();
+}
+function checkClear(){
+  var lv = level();
+  clearedNow = picked.length>0 && pickedUnits()===units(lv.target);
+  var msg = document.getElementById("msg");
+  if(!clearedNow){ msg.textContent=""; msg.className="msg"; return; }
+  var par = parOf(lv), n = picked.length;
+  var stars = n<=par ? 3 : (n===par+1 ? 2 : 1);
+  if(hintUsed) stars = Math.min(stars,2);
+  var prev = state.stars[current]||0;
+  if(stars>prev) state.stars[current]=stars;
+  if(!state.best[current] || n<state.best[current]) state.best[current]=n;
+  save();
+  msg.className = "msg ok";
+  msg.textContent = "つり合いました。おもり "+n+" 個で星 "+"★".repeat(stars)+
+    (n<=par ? "（最少の個数です）" : "（最少は "+par+" 個）") +
+    (current<LEVELS.length-1 ? "。次の問題が開きました。" : "。全題制覇です。");
+}
+function goLevel(i){
+  current = i; picked = []; hintUsed = false; hintIdx = -1; clearedNow = false;
+  document.getElementById("msg").textContent = "";
+  save(); render();
+}
+
+document.getElementById("undoBtn").addEventListener("click", function(){
+  picked.pop(); hintIdx=-1; checkClear(); render();
+});
+document.getElementById("clearBtn").addEventListener("click", function(){
+  picked = []; hintIdx=-1; checkClear(); render();
+});
+document.getElementById("hintBtn").addEventListener("click", function(){
+  var lv = level(), msg = document.getElementById("msg");
+  var sol = solve(lv, picked);
+  hintUsed = true;
+  if(sol && sol.length>picked.length){
+    hintIdx = sol.filter(function(i){ return picked.indexOf(i)<0; })[0];
+    msg.className="msg";
+    msg.textContent = "光っている "+fracText(lv.tray[hintIdx])+" を載せると、つり合う道が残ります。";
+  } else if(sol){
+    hintIdx = -1; msg.className="msg ok"; msg.textContent = "もうつり合っています。";
+  } else {
+    hintIdx = picked.length ? picked[picked.length-1] : -1;
+    msg.className="msg";
+    msg.textContent = picked.length
+      ? "いまの組み合わせでは届きません。光っているおもりを降ろしてみてください。"
+      : "手がかりを出せませんでした。";
+  }
+  render();
+});
+document.getElementById("nextBtn").addEventListener("click", function(){ goLevel(current+1); });
+document.getElementById("copyBtn").addEventListener("click", function(){
+  var stars = totalStars(), rank = RANKS[0][1];
+  RANKS.forEach(function(r){ if(stars>=r[0]) rank=r[1]; });
+  var lines = LEVELS.map(function(lv,i){
+    return "第"+(i+1)+"題 "+lv.name+" "+(state.stars[i] ? "★".repeat(state.stars[i])+"（最少記録 "+state.best[i]+"個）" : "未制覇");
+  });
+  var text = "分数の天秤 記録\n位: "+rank+"（星 "+stars+"/"+(LEVELS.length*3)+"）\n"+lines.join("\n")+
+    "\nhttps://studysaltmuse.github.io/bunsu-tenbin/";
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      function(){ toast("記録をコピーしました"); },
+      function(){ toast("コピーできませんでした"); });
+  } else toast("このブラウザではコピーできません");
+});
+document.addEventListener("keydown", function(e){
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  var n = Number(e.key);
+  if(Number.isInteger(n) && n>=1 && n<=level().tray.length) toggle(n-1);
+});
+
+if(current > unlocked()) current = unlocked();
+render();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
