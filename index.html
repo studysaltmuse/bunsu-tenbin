@@ -18,12 +18,12 @@
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--board);color:var(--chalk);
+body{margin:0;background:var(--board);color:var(--chalk);overflow-x:clip;
   font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
   line-height:1.6;font-size:16px}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.skip{position:absolute;left:-9999px}
+.skip{position:absolute;left:-9999px;display:inline-flex;align-items:center;min-height:48px}
 .skip:focus{left:12px;top:12px;background:var(--panel);color:var(--ink);padding:12px 16px;min-height:48px;border-radius:var(--r-s);z-index:9}
 .wrap{max-width:920px;margin:0 auto;padding:20px 16px 56px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin:8px 0 4px}
@@ -108,11 +108,15 @@ footer a{color:var(--brass-2);display:inline-flex;align-items:center;min-height:
 .daily p{margin:0;color:var(--chalk-dim);font-size:14px;font-variant-numeric:tabular-nums}
 .daily .btn{margin-left:auto}
 .daily .btn[aria-current="true"]{background:var(--brass-2);border-color:var(--brass-2);color:#3d2c0d}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--panel);color:var(--ink);
+.toast{position:fixed;left:50%;bottom:22px;max-width:calc(100vw - 32px);text-align:center;transform:translate(-50%,16px);background:var(--panel);color:var(--ink);
   padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:8}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:560px){
   .beam-box{height:276px}
+  .strings{width:100px}
+  .strings::before,.strings::after{height:112px}
+  .strings::before{transform:rotate(36deg)}
+  .strings::after{transform:rotate(-36deg)}
   .weight{min-width:64px;min-height:64px;font-size:17px}
   .rank{margin-left:0;text-align:left}
   .status{margin-left:0;width:100%}
