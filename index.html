@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#173f3a">
 <meta name="color-scheme" content="dark">
 <title>分数の天秤 — Bunsu Tenbin</title>
-<meta name="description" content="分数のおもりを皿に載せて、目標の重さとぴったりつり合わせる数学パズル。全12題、星と位、途中保存つき。">
+<meta name="description" content="分数のおもりを皿に載せて、目標の重さとぴったりつり合わせる数学パズル。全12題と日替わりの今日の天秤、星と位、連続記録つき。">
 <style>
 :root{
   --board:#173f3a; --board-2:#1e4d46; --panel:#f4ecd9; --panel-2:#eadfc6;
@@ -24,7 +24,7 @@ body{margin:0;background:var(--board);color:var(--chalk);
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .skip{position:absolute;left:-9999px}
-.skip:focus{left:12px;top:12px;background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:var(--r-s);z-index:9}
+.skip:focus{left:12px;top:12px;background:var(--panel);color:var(--ink);padding:12px 16px;min-height:48px;border-radius:var(--r-s);z-index:9}
 .wrap{max-width:920px;margin:0 auto;padding:20px 16px 56px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin:8px 0 4px}
 h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(28px,6vw,40px);margin:0;letter-spacing:.06em}
@@ -101,7 +101,13 @@ h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(28px
 .how{margin-top:26px;color:var(--chalk-dim);font-size:14px;max-width:46em}
 .how h2{color:var(--chalk);font-size:17px;margin:0 0 6px}
 footer{margin-top:30px;font-size:13px;color:var(--chalk-dim)}
-footer a{color:var(--brass-2)}
+footer a{color:var(--brass-2);display:inline-flex;align-items:center;min-height:48px;padding:0 6px}
+.daily{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 2px;
+  border:1px solid rgba(247,242,226,.4);border-radius:var(--r-l);padding:12px 16px;background:var(--board-2)}
+.daily h2{margin:0;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:19px;letter-spacing:.05em}
+.daily p{margin:0;color:var(--chalk-dim);font-size:14px;font-variant-numeric:tabular-nums}
+.daily .btn{margin-left:auto}
+.daily .btn[aria-current="true"]{background:var(--brass-2);border-color:var(--brass-2);color:#3d2c0d}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--panel);color:var(--ink);
   padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:8}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -128,6 +134,12 @@ footer a{color:var(--brass-2)}
     <div class="rank">いまの位<b id="rankName">見習い</b><span id="rankNote">星 0 / 36</span></div>
   </header>
   <p class="lede">分数のおもりを右の皿に載せて、左の目標とぴったりつり合わせてください。少ない個数でつり合うほど星が増えます。載せたおもりをもう一度押すと降ろせます。</p>
+
+  <section class="daily" aria-labelledby="dailyTitle">
+    <h2 id="dailyTitle">今日の天秤</h2>
+    <p id="dailyNote">日替わりの1題。つり合わせると連続記録が伸びます。</p>
+    <button class="btn" type="button" id="dailyBtn">今日の1題を量る</button>
+  </section>
 
   <nav class="levels" id="levels" aria-label="問題を選ぶ"></nav>
 
@@ -174,7 +186,7 @@ footer a{color:var(--brass-2)}
 
   <section class="how">
     <h2>遊び方と位</h2>
-    <p>全12題。つり合うと次の問題が開きます。最少の個数でつり合わせると星3つ、1個多いと星2つ、それ以上は星1つ。手がかりを使うと、その題の星は最大2つになります。合計の星で位が上がります（見習い→量り手→分銅師→天秤名人→分数の匠）。記録はこのブラウザに自動保存されます。</p>
+    <p>全12題。つり合うと次の問題が開きます。最少の個数でつり合わせると星3つ、1個多いと星2つ、それ以上は星1つ。手がかりを使うと、その題の星は最大2つになります。合計の星で位が上がります（見習い→量り手→分銅師→天秤名人→分数の匠）。「今日の天秤」は日替わりの1題で、つり合わせると連続記録が伸びます。記録はこのブラウザに自動保存されます。</p>
   </section>
   <footer><a href="https://studysaltmuse.github.io/">Museの工房</a> の作品です。</footer>
 </div>
@@ -228,27 +240,93 @@ function solve(level, fixed){
 }
 function parOf(level){ var s=solve(level,[]); return s ? s.length : 0; }
 
-function sanitize(raw){
-  var out = { stars:{}, best:{}, current:0 };
-  if(!raw || typeof raw!=="object") return out;
-  ["stars","best"].forEach(function(k){
-    if(raw[k] && typeof raw[k]==="object"){
-      Object.keys(raw[k]).forEach(function(key){
-        var i = Number(key), v = raw[k][key];
-        if(Number.isInteger(i) && i>=0 && i<LEVELS.length && Number.isInteger(v) && v>0 && v<=12) out[k][i]=v;
-      });
+/* いまの組み合わせから届かないとき、降ろせば道が戻るおもりを探す */
+function findRemoval(level, picked){
+  for(var k=0;k<picked.length;k++){
+    var rest = picked.filter(function(_,j){ return j!==k; });
+    if(solve(level, rest)) return picked[k];
+  }
+  return -1;
+}
+/* つり合った組み合わせを、24分の目盛りで読める等式にする */
+function equationText(level, picked){
+  var parts = picked.map(function(i){ return fracText(level.tray[i]); });
+  var unitsParts = picked.map(function(i){ return units(level.tray[i])+"/24"; });
+  return parts.join(" + ")+" = "+unitsParts.join(" + ")+" = "+units(level.target)+"/24 = "+fracText(level.target);
+}
+
+function dateStr(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function validDateStr(s, today){
+  if(typeof s!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(s) || s>today) return false;
+  var p = s.split("-").map(Number), d = new Date(p[0], p[1]-1, p[2]);
+  return d.getFullYear()===p[0] && d.getMonth()===p[1]-1 && d.getDate()===p[2];
+}
+function shiftDateStr(s, days){
+  var p = s.split("-").map(Number);
+  return dateStr(new Date(p[0], p[1]-1, p[2]+days));
+}
+/* 日付シードの今日の1題。解が存在し、最少が3〜4個になるまで種を進めて決める */
+function dailyLevel(today){
+  var seed = 0;
+  for(var c=0;c<today.length;c++) seed = (seed*31 + today.charCodeAt(c)) >>> 0;
+  function rnd(){ seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; }
+  var pool = [[1,2],[1,3],[1,4],[1,6],[1,8],[1,12]];
+  for(var attempt=0; attempt<500; attempt++){
+    var solCount = 3 + Math.floor(rnd()*2); /* 3〜4個 */
+    var sol = [], guard = 0;
+    while(sol.length<solCount && guard++<50){
+      var f = pool[Math.floor(rnd()*pool.length)];
+      if(sol.filter(function(g){ return g[1]===f[1]; }).length<2) sol.push(f);
     }
-  });
-  Object.keys(out.stars).forEach(function(i){ if(out.stars[i]>3) out.stars[i]=3; });
+    var goalUnits = sol.reduce(function(s,f){ return s+units(f); },0);
+    if(goalUnits<12 || goalUnits>36) continue;
+    var tray = sol.slice();
+    while(tray.length<solCount+4) tray.push(pool[Math.floor(rnd()*pool.length)]);
+    for(var i=tray.length-1;i>0;i--){ var j=Math.floor(rnd()*(i+1)); var t=tray[i]; tray[i]=tray[j]; tray[j]=t; }
+    var lv = { name:"今日の天秤", target:reduce(goalUnits), tray:tray };
+    var par = parOf(lv);
+    if(par>=3 && par<=4) return lv;
+  }
+  return { name:"今日の天秤", target:[3,4], tray:[[1,2],[1,4],[1,3],[1,6],[1,12],[1,8],[1,12]] };
+}
+
+function sanitize(raw, today){
+  var out = { stars:{}, best:{}, current:0,
+              daily:{ last:"", streak:0, total:0, bestDate:"", bestPieces:0 } };
+  if(!raw || typeof raw!=="object") return out;
+  /* 制覇は第1題から順に開く。途中に穴のある記録や、最少未満の記録は棄てる */
+  for(var i=0;i<LEVELS.length;i++){
+    var s = raw.stars && raw.stars[i], b = raw.best && raw.best[i];
+    var par = parOf(LEVELS[i]);
+    if(!Number.isInteger(s) || !Number.isInteger(b)) break;
+    if(b<par || b>LEVELS[i].tray.length) break;
+    var maxStars = b<=par ? 3 : (b===par+1 ? 2 : 1);
+    if(s<1 || s>maxStars) break;
+    out.stars[i]=s; out.best[i]=b;
+  }
   if(Number.isInteger(raw.current) && raw.current>=0 && raw.current<LEVELS.length) out.current = raw.current;
+  var d = raw.daily;
+  if(d && typeof d==="object" && validDateStr(d.last, today) &&
+     Number.isInteger(d.streak) && d.streak>=1 && d.streak<=3650 &&
+     Number.isInteger(d.total) && d.total>=d.streak && d.total<=100000){
+    out.daily.last = d.last; out.daily.streak = d.streak; out.daily.total = d.total;
+    if(d.bestDate===d.last && Number.isInteger(d.bestPieces) && d.bestPieces>=1 && d.bestPieces<=12){
+      out.daily.bestDate = d.bestDate; out.daily.bestPieces = d.bestPieces;
+    }
+  }
   return out;
 }
 function load(){
-  try{ return sanitize(JSON.parse(localStorage.getItem(KEY)||"null")); }
-  catch(e){ return sanitize(null); }
+  try{ return sanitize(JSON.parse(localStorage.getItem(KEY)||"null"), dateStr(new Date())); }
+  catch(e){ return sanitize(null, dateStr(new Date())); }
 }
 var state = load();
 var current = state.current;
+var mode = "level";     /* "level" | "daily" */
+var today = dateStr(new Date());
+var todayLevel = dailyLevel(today);
 var picked = [];        /* 載せているおもりの添字（載せた順） */
 var hintUsed = false;
 var hintIdx = -1;
@@ -275,12 +353,26 @@ function toast(text){
   toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
 }
 
-function level(){ return LEVELS[current]; }
+function level(){ return mode==="daily" ? todayLevel : LEVELS[current]; }
 function pickedUnits(){ return picked.reduce(function(s,i){ return s+units(level().tray[i]); },0); }
 
 function render(){
+  /* 棚と問題一覧は作り直すので、操作中だったボタンのフォーカスを戻す */
+  var active = document.activeElement;
+  var focusKey = active && active.dataset ? active.dataset.focus : null;
   var lv = level(), goal = units(lv.target), sum = pickedUnits(), diff = sum-goal;
-  document.getElementById("stageTitle").textContent = "第"+(current+1)+"題「"+lv.name+"」";
+  document.getElementById("stageTitle").textContent =
+    mode==="daily" ? "今日の天秤（"+today+"）" : "第"+(current+1)+"題「"+lv.name+"」";
+  var d = state.daily;
+  document.getElementById("dailyNote").textContent =
+    d.last===today
+      ? "今日はつり合いました（最少記録 "+(d.bestPieces||"-")+" 個）。連続 "+d.streak+" 日・通算 "+d.total+" 日。もう一度量っても記録は減りません。"
+      : "日替わりの1題。つり合わせると連続記録が伸びます。"+
+        (d.total ? "いま連続 "+(d.last===shiftDateStr(today,-1) ? d.streak : 0)+" 日・通算 "+d.total+" 日。" : "まだ記録はありません。");
+  var dailyBtn = document.getElementById("dailyBtn");
+  dailyBtn.textContent = mode==="daily" ? "今日の1題を量っています" : "今日の1題を量る";
+  if(mode==="daily") dailyBtn.setAttribute("aria-current","true");
+  else dailyBtn.removeAttribute("aria-current");
   document.getElementById("targetFrac").innerHTML = fracHTML(lv.target);
   var status = document.getElementById("status");
   if(diff===0 && picked.length){ status.textContent = "つり合いました"; status.className="status ok"; }
@@ -313,6 +405,7 @@ function render(){
     b.type = "button";
     b.className = "weight" + (picked.indexOf(i)>=0 ? " used":"") + (i===hintIdx ? " hinted":"");
     b.innerHTML = fracHTML(f) + "<small>"+(i+1)+"キー</small>";
+    b.dataset.focus = "weight-"+i;
     b.setAttribute("aria-pressed", picked.indexOf(i)>=0 ? "true":"false");
     b.setAttribute("aria-label", fracText(f)+"のおもりを"+(picked.indexOf(i)>=0?"降ろす":"載せる"));
     b.addEventListener("click", function(){ toggle(i); });
@@ -328,7 +421,8 @@ function render(){
     b.disabled = locked;
     b.innerHTML = '<span class="n">'+(i+1)+'</span><span class="s">'+
       (locked ? "🔒" : "★".repeat(state.stars[i]||0)) + "</span>";
-    if(i===current) b.setAttribute("aria-current","true");
+    b.dataset.focus = "level-"+i;
+    if(mode==="level" && i===current) b.setAttribute("aria-current","true");
     b.setAttribute("aria-label", "第"+(i+1)+"題"+(locked?"（まだ開いていません）":""));
     b.addEventListener("click", function(){ goLevel(i); });
     nav.appendChild(b);
@@ -340,7 +434,11 @@ function render(){
   document.getElementById("rankNote").textContent = "星 "+stars+" / "+(LEVELS.length*3);
   document.getElementById("undoBtn").disabled = !picked.length;
   document.getElementById("clearBtn").disabled = !picked.length;
-  document.getElementById("nextBtn").hidden = !(clearedNow && current<LEVELS.length-1);
+  document.getElementById("nextBtn").hidden = !(mode==="level" && clearedNow && current<LEVELS.length-1);
+  if(focusKey){
+    var again = document.querySelector('[data-focus="'+focusKey+'"]');
+    if(again && !again.disabled) again.focus();
+  }
 }
 
 function toggle(i){
@@ -356,22 +454,41 @@ function checkClear(){
   var msg = document.getElementById("msg");
   if(!clearedNow){ msg.textContent=""; msg.className="msg"; return; }
   var par = parOf(lv), n = picked.length;
+  msg.className = "msg ok";
+  if(mode==="daily"){
+    var d = state.daily, firstToday = d.last!==today;
+    if(firstToday){
+      d.streak = d.last===shiftDateStr(today,-1) ? d.streak+1 : 1;
+      d.total += 1; d.last = today; d.bestDate = today; d.bestPieces = n;
+    } else if(!d.bestPieces || n<d.bestPieces){ d.bestDate = today; d.bestPieces = n; }
+    save();
+    msg.textContent = "つり合いました。"+equationText(lv, picked)+"。おもり "+n+" 個"+
+      (n<=par ? "（最少の個数です）" : "（最少は "+par+" 個）")+
+      "。連続 "+d.streak+" 日・通算 "+d.total+" 日です。";
+    return;
+  }
   var stars = n<=par ? 3 : (n===par+1 ? 2 : 1);
   if(hintUsed) stars = Math.min(stars,2);
   var prev = state.stars[current]||0;
   if(stars>prev) state.stars[current]=stars;
   if(!state.best[current] || n<state.best[current]) state.best[current]=n;
   save();
-  msg.className = "msg ok";
-  msg.textContent = "つり合いました。おもり "+n+" 個で星 "+"★".repeat(stars)+
+  msg.textContent = "つり合いました。"+equationText(lv, picked)+"。おもり "+n+" 個で星 "+"★".repeat(stars)+
     (n<=par ? "（最少の個数です）" : "（最少は "+par+" 個）") +
     (current<LEVELS.length-1 ? "。次の問題が開きました。" : "。全題制覇です。");
 }
 function goLevel(i){
-  current = i; picked = []; hintUsed = false; hintIdx = -1; clearedNow = false;
+  mode = "level"; current = i;
+  picked = []; hintUsed = false; hintIdx = -1; clearedNow = false;
   document.getElementById("msg").textContent = "";
   save(); render();
 }
+document.getElementById("dailyBtn").addEventListener("click", function(){
+  mode = "daily";
+  picked = []; hintUsed = false; hintIdx = -1; clearedNow = false;
+  document.getElementById("msg").textContent = "";
+  render();
+});
 
 document.getElementById("undoBtn").addEventListener("click", function(){
   picked.pop(); hintIdx=-1; checkClear(); render();
@@ -382,19 +499,26 @@ document.getElementById("clearBtn").addEventListener("click", function(){
 document.getElementById("hintBtn").addEventListener("click", function(){
   var lv = level(), msg = document.getElementById("msg");
   var sol = solve(lv, picked);
-  hintUsed = true;
   if(sol && sol.length>picked.length){
+    hintUsed = true;
     hintIdx = sol.filter(function(i){ return picked.indexOf(i)<0; })[0];
     msg.className="msg";
     msg.textContent = "光っている "+fracText(lv.tray[hintIdx])+" を載せると、つり合う道が残ります。";
   } else if(sol){
     hintIdx = -1; msg.className="msg ok"; msg.textContent = "もうつり合っています。";
   } else {
-    hintIdx = picked.length ? picked[picked.length-1] : -1;
+    /* 降ろせば道が戻るおもりを実際に探して指す。1つ降ろしても戻らなければ正直に言う */
+    hintIdx = findRemoval(lv, picked);
     msg.className="msg";
-    msg.textContent = picked.length
-      ? "いまの組み合わせでは届きません。光っているおもりを降ろしてみてください。"
-      : "手がかりを出せませんでした。";
+    if(hintIdx>=0){
+      hintUsed = true;
+      msg.textContent = "いまの組み合わせでは届きません。光っている "+fracText(lv.tray[hintIdx])+
+        " を降ろすと、つり合う道が戻ります。";
+    } else {
+      msg.textContent = picked.length
+        ? "いまの組み合わせでは届きません。1つ降ろすだけでは道が戻らないので、「全部降ろす」から組み直してみてください。"
+        : "手がかりを出せませんでした。";
+    }
   }
   render();
 });
@@ -405,7 +529,8 @@ document.getElementById("copyBtn").addEventListener("click", function(){
   var lines = LEVELS.map(function(lv,i){
     return "第"+(i+1)+"題 "+lv.name+" "+(state.stars[i] ? "★".repeat(state.stars[i])+"（最少記録 "+state.best[i]+"個）" : "未制覇");
   });
-  var text = "分数の天秤 記録\n位: "+rank+"（星 "+stars+"/"+(LEVELS.length*3)+"）\n"+lines.join("\n")+
+  var text = "分数の天秤 記録\n位: "+rank+"（星 "+stars+"/"+(LEVELS.length*3)+"）"+
+    "\n今日の天秤: 連続 "+state.daily.streak+" 日・通算 "+state.daily.total+" 日\n"+lines.join("\n")+
     "\nhttps://studysaltmuse.github.io/bunsu-tenbin/";
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(
